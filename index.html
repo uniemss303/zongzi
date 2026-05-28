@@ -125,8 +125,8 @@ function gameLoop() {
 canvas.addEventListener("mousedown", (e) => {
     if (!isPlaying) return;
     const rect = canvas.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
+   const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
 
     for (let i = dumplings.length - 1; i >= 0; i--) {
         let d = dumplings[i];
