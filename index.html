@@ -37,6 +37,9 @@ dumplingImg.src = "zongzi.png"; // 您的圖片名字放這裡
 const startBgImg = new Image();
 startBgImg.src = "start-bg.png"; // 您的開始頁背景圖片檔名
 
+const endBgImg = new Image();
+endBgImg.src = "end-bg.png"; // 👈 您的遊戲結束頁背景圖片檔名
+
 const bgImg = new Image();
 bgImg.src = "bg.png"; // 👈 這裡放您遊戲中背景圖片的檔名
 
@@ -73,6 +76,26 @@ class Dumpling {
 
 function startGame() {
     if (isPlaying) return;
+
+// 👈 【關鍵新增】檢查現在按鈕上的字是不是「返回首頁」
+    const currentBtn = document.getElementById("startBtn");
+        // 【核心關鍵】檢查玩家現在是不是剛玩完、按下了「再玩一次」
+    if (currentBtn.innerText === "再玩一次") {
+        // 1. 立刻把畫面變回一開始的首頁海報
+        ctx.drawImage(startBgImg, 0, 0, canvas.width, canvas.height);
+        // 2. 把按鈕的字改回最一開始的「開始遊戲」
+        currentBtn.innerText = "開始遊戲";
+        
+         // 3. 回到首頁時，強迫把時間與分數文字變回來，並把數字通通歸零重設！
+        document.getElementById("timeLeft").innerText = "20"; 
+        document.getElementById("score").innerText = "0"; // 👈 【全新加入這行！】讓分數欄位變回 0
+        document.getElementById("timeLeft").parentElement.style.visibility = "visible"; 
+        
+        // 4. 結束這個 function
+        return; 
+    }
+
+
     isPlaying = true;
 // 👈 加上這行！強迫把畫面先換成遊戲底圖
     ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height); 
@@ -151,8 +174,29 @@ function endGame() {
     clearInterval(gameInterval);
     clearInterval(spawnInterval);
     isPlaying = false;
-    alert(`遊戲結束！您在20秒內吃了 ${score} 顆粽子！`);
-    document.getElementById("startBtn").style.display = "inline-block";
+    
+    // 1. 隱藏上方的倒數計時與分數文字，讓畫面更乾淨
+    document.getElementById("timeLeft").parentElement.style.visibility = "hidden";
+    
+    // 2. 顯示按鈕，並把文字改成「再玩一次」
+    const startBtn = document.getElementById("startBtn");
+    startBtn.innerText = "再玩一次";
+    startBtn.style.display = "inline-block";
+    
+    // 3. 在遊戲框框（畫布）裡直接畫上結束背景圖（取代原本醜醜的 alert 視窗）
+    ctx.drawImage(endBgImg, 0, 0, canvas.width, canvas.height);
+    
+    // 4. 設定文字樣式，直接把「成績結果」寫在框框正中央
+    ctx.fillStyle = "#004d40"; // 👈 文字顏色（如果您的 end-bg.jpg 偏亮，可以改成 "#000000" 黑色）
+    ctx.font = "bold 32px Arial"; // 字體大小與字型
+    ctx.textAlign = "center"; // 文字水平置中
+    
+    // 5. 在畫布中央顯示您的活動成績
+    ctx.fillText("遊戲結束~", 200, 280); // 數字代表 (X坐標, Y坐標)
+    ctx.fillText(`您一共吃了 ${score} 顆粽子！`, 200, 340);
+    ctx.fillStyle = "#1b5e20"; // 👈 設定祝賀詞的顏色（稍微溫柔一點的綠色）
+    ctx.font = "normal 22px Arial"; // 👈 字體調小成 20px，比較優雅好看不擁擠
+    ctx.fillText("立榮航空祝您端午佳節愉快", 200, 400);
 }
 
 // 👈 把最底部的onload改成這樣，一打開網頁就會自動畫上首頁背景圖片
