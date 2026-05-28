@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <title>20秒吃粽子大挑戰</title>
+    <style>
+        body { text-align: center; background: #e0f2f1; font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        #gameCanvas { 
+             max-width: 100%; 
+             height: auto; 
+             background: #e8f5e9; 
+             border: 3px solid #00796b; 
+             border-radius: 10px; 
+             cursor: crosshair; }
+
+        .info { font-size: 24px; margin-bottom: 10px; font-weight: bold; color: #004d40; }
+        button { font-size: 20px; padding: 10px 20px; background: #00796b; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <!-- 👈 這裡加上了遊戲大標題 -->
+    <h1 style="color: #004d40; margin-bottom: 5px;">20秒瘋狂吃粽子大挑戰！</h1>
+    <div class="info">時間：<span id="timeLeft">20</span> 秒 | 分數：<span id="score">0</span></div>
+    <canvas id="gameCanvas" width="400" height="600"></canvas><br><br>
+    <button id="startBtn" onclick="startGame()">開始遊戲</button>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// 這裡放圖片的名字
+const dumplingImg = new Image();
+dumplingImg.src = "zongzi.png"; // 您的圖片名字放這裡
+
+const startBgImg = new Image();
+startBgImg.src = "start-bg.png"; // 您的開始頁背景圖片檔名
+
+const bgImg = new Image();
+bgImg.src = "bg.png"; // 👈 這裡放您遊戲中背景圖片的檔名
+
+const popImg = new Image();
+popImg.src = "pop.png"; // 👈 您的點中特效圖片檔名
+let effects = []; // 👈 用來儲存畫面上正在爆炸的特效陣列
+
+let score = 0;
+let timeLeft = 20;
+let gameInterval, spawnInterval;
+let dumplings = [];
+let isPlaying = false;
+
+// 粽子類別
+class Dumpling {
+    constructor() {
+        this.x = Math.random() * (canvas.width - 40) + 20;
+        this.y = -40;
+        this.radius = 25; // 點擊判定半徑
+        this.speed = Math.random() * 3 + 2; // 下落速度
+    }
+    update() { this.y += this.speed; }
+    draw() {
+        // 這裡改成直接畫出您的粽子圖片
+        // 參數代表：圖片物件, 圖片左上角X, 圖片左上角Y, 圖片寬度, 圖片高度
+        ctx.drawImage(
+            dumplingImg, 
+            this.x - this.radius, 
+            this.y - this.radius, 
+            this.radius * 2, 
+            this.radius * 2);
+    }
+}
+
+function startGame() {
+    if (isPlaying) return;
+    isPlaying = true;
+// 👈 加上這行！強迫把畫面先換成遊戲底圖
+    ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height); 
+
+    score = 0;
+    timeLeft = 20;
+    dumplings = [];
+    document.getElementById("score").innerText = score;
+    document.getElementById("timeLeft").innerText = timeLeft;
+    document.getElementById("startBtn").style.display = "none";
+
+    // 遊戲主迴圈 (每秒60影格)
+    gameInterval = setInterval(gameLoop, 1000 / 60);
+    // 每 0.4 秒掉落一顆新粽子
+    spawnInterval = setInterval(() => dumplings.push(new Dumpling()), 400);
+    // 20秒倒數計時
+    let timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timeLeft").innerText = timeLeft;
+        if (timeLeft <= 0) {
+            clearInterval(timer);
+            endGame();
+        }
+    }, 1000);
+}
+
+function gameLoop() {
+   // 👈 把原本的兩行改成這行，遊戲開始後就會顯示 bg.jpg 這張底圖了！
+    ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+
+    // 粽子的移動與繪製
+    for (let i = dumplings.length - 1; i >= 0; i--) {
+        dumplings[i].update();
+        dumplings[i].draw();
+        // 超出邊界移除
+        if (dumplings[i].y > canvas.height + 40) dumplings.splice(i, 1);
+    }
+
+    // 👈 加上下面這段：負責在畫面上畫出點中後的特寫圖案
+    for (let i = effects.length - 1; i >= 0; i--) {
+        let f = effects[i];
+        // 畫出點中特效圖片
+        ctx.drawImage(popImg, f.x - 25, f.y - 25, 50, 50); 
+        f.life--; // 壽命減少
+        if (f.life <= 0) effects.splice(i, 1); // 壽命結束就移除特效
+    }
+}
+
+// 監聽點擊/觸控事件
+canvas.addEventListener("mousedown", (e) => {
+    if (!isPlaying) return;
+    const rect = canvas.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    for (let i = dumplings.length - 1; i >= 0; i--) {
+        let d = dumplings[i];
+        // 畢氏定理計算點擊距離
+        let dist = Math.hypot(mouseX - d.x, mouseY - d.y);
+        if (dist < d.radius + 10) { // 加上微調點擊判定
+            score++;
+            document.getElementById("score").innerText = score;
+            // 👈 就是在這裡加上這四行！
+            effects.push({
+                x: d.x,
+                y: d.y,
+                life: 15 // 特效在畫面上停留 15 個影格（約 0.25 秒）
+            });
+            dumplings.splice(i, 1); // 移除粽子
+            break;
+        }
+    }
+});
+
+function endGame() {
+    clearInterval(gameInterval);
+    clearInterval(spawnInterval);
+    isPlaying = false;
+    alert(`遊戲結束！您在20秒內吃了 ${score} 顆粽子！`);
+    document.getElementById("startBtn").style.display = "inline-block";
+}
+
+// 👈 把最底部的onload改成這樣，一打開網頁就會自動畫上首頁背景圖片
+startBgImg.onload = function() {
+    ctx.drawImage(startBgImg, 0, 0, canvas.width, canvas.height);
+
+};
+</script>
+</body>
+</html>
